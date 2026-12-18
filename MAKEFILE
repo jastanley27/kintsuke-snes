@@ -1,0 +1,38 @@
+ifeq ($(strip $(PVSNESLIB_HOME)),)
+$(error Please set PVSNESLIB_HOME to your PVSnesLib installation directory)
+endif
+
+include $(PVSNESLIB_HOME)/snes_rules
+
+export NTRKMUSIC := 1
+
+ROMNAME := kintsuke
+SOUNDBANK := soundbank
+
+C_SOURCES := \
+	src/main.c \
+	src/palette_wada.c
+
+ASM_SOURCES := \
+	hdr.asm \
+	data.asm
+
+OFILES := $(C_SOURCES:.c=.obj) $(ASM_SOURCES:.asm=.obj)
+
+.PHONY: all clean assets
+
+all: assets $(ROMNAME).sfc
+
+assets:
+	python3 tools/build_assets.py --out-dir build/assets
+
+src/palette_wada.obj: src/palette_wada.c src/game.h
+data.obj: data.asm build/assets/tiles_iso.pic build/assets/tiles_iso.pal build/assets/sprites.pic build/assets/sprites.pal
+main.obj: src/main.c src/game.h
+
+$(ROMNAME).sfc: $(OFILES)
+	$(PVSNESLIB_HOME)/bin/wla-65816 -o hdr.obj hdr.asm
+	$(PVSNESLIB_HOME)/bin/wlalink -r linkfile $(ROMNAME).sfc
+
+clean:
+	rm -rf build src/*.obj *.obj *.sfc *.sym *.map
