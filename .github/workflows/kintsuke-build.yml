@@ -1,0 +1,51 @@
+name: Kintsuke SNES Build
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate placeholder SNES assets
+        run: python3 tools/build_assets.py --out-dir build/assets
+
+      - name: Verify generated asset artifacts
+        run: |
+          test -s build/assets/tiles_iso.pic
+          test -s build/assets/tiles_iso.pal
+          test -s build/assets/sprites.pic
+          test -s build/assets/sprites.pal
+
+      - name: Build ROM if PVSnesLib is installed
+        env:
+          PVSNESLIB_HOME: ${{ vars.PVSNESLIB_HOME }}
+        run: |
+          if [ -n "$PVSNESLIB_HOME" ] && [ -d "$PVSNESLIB_HOME" ]; then
+            make all
+          else
+            echo "PVSNESLIB_HOME not configured on runner; skipping wla-65816/wlalink ROM link."
+          fi
+
+      - name: Upload build artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kintsuke-build-outputs
+          path: |
+            build/assets/*
+            *.sfc
+          if-no-files-found: ignore
