@@ -20,8 +20,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Verify source files in src/
+        run: |
+          test -f src/build_assets.py
+          test -f src/data.asm
+          test -f src/palette_wada.c
+
       - name: Generate placeholder SNES assets
-        run: python3 tools/build_assets.py --out-dir build/assets
+        run: python3 src/build_assets.py --out-dir build/assets
 
       - name: Verify generated asset artifacts
         run: |
